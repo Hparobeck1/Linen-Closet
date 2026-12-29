@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><script>(function(){var S=null,k='closet-who',w=null;try{S=localStorage;w=S.getItem(k)}catch(e){return}
+<html lang="en"><head><script>(function(){if(!(navigator.standalone===true||matchMedia('(display-mode:standalone)').matches))return;var S=null,k='closet-who',w=null;try{S=localStorage;w=S.getItem(k)}catch(e){return}
 if(w=='friend')return;var hold='<style>html,body{background:#d9dfd0;margin:0}</style><plaintext style="display:none">',H='/Linen-Closet-Henry/';
 if(w=='henry'){document.write(hold);var tries=0,go=function(){fetch(H+'?'+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){if(t.indexOf('id="intro"')<0)throw 0;t=t.replace('<head>','<head><base href="'+H+'">');document.open();document.write(t);document.close()}).catch(function(){if(++tries<4)setTimeout(go,900);else{document.open();document.write('<body style="background:#d9dfd0;color:#2f3a2e;font:17px system-ui;text-align:center;padding:40vh 24px">Can\u2019t reach your closet. Check your connection. <a href="" style="color:inherit">Try again</a>');document.close()}})};go();return}
 if(!window.indexedDB||!indexedDB.databases)return;document.write(hold);
