@@ -124,3 +124,9 @@ a.pri{display:flex;align-items:center;justify-content:center;text-decoration:non
 #login .wide{display:flex;min-height:54px;font-size:17px;font-weight:600;margin-top:10px}#l-google i{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#fff}#l-google svg{width:17px;height:17px}#login .sec{border:1.500px solid #c3cab3}
 #login small{display:block;margin-top:16px;font-size:13px;color:var(--dim)}
 @media(max-height:480px) and (orientation:landscape){#login{flex-direction:row}#login .box{width:min(400px,52vw);border-radius:26px 0 0 26px;overflow-y:auto;padding-block:16px;display:flex;flex-direction:column;justify-content:center}}
+
+/* knee-high boots reach up the leg */
+.fig .ms.tall{top:71.48%}.fig .tuck{clip-path:inset(0 0 32% 0)}
+/* what do you wear most */
+.ways{display:grid;gap:10px;margin-top:16px}.ways button{display:flex;align-items:center;gap:16px;width:100%;padding:10px 16px;border-radius:14px;background:var(--tile);text-align:left}.ways span{display:grid;grid-template-columns:repeat(3,52px);gap:6px;flex:none}.ways img{width:52px;height:60px;object-fit:contain}.ways b{font-size:17px}.ways [aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--ink)}
+.list [data-x=wear]{justify-content:space-between}.list [data-x=wear] span{color:var(--dim)}
