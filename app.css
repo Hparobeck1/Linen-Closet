@@ -115,3 +115,5 @@ a.pri{display:flex;align-items:center;justify-content:center;text-decoration:non
 .fig .unv{clip-path:polygon(0 100%,0 19.5%,20% 19.5%,39% 13%,39% 0,61% 0,61% 13%,80% 19.5%,100% 19.5%,100% 100%)}
 
 #l-man img{display:block;height:min(44dvh,400px);width:auto;margin:0 auto 10px}
+
+#lg{display:flex;flex-wrap:wrap;gap:8px}#lg button{height:52px;min-width:52px;max-width:130px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:#8f9a8c;font-size:15px}#lg button[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:1px}#lg button[aria-pressed=false] img{opacity:.35}#lg img{display:block;height:100%;max-width:108px;object-fit:contain}#lg #lg-add{background:none;max-width:none;padding:0 16px}#box-c{display:block;width:100%;height:min(420px,52dvh);object-fit:contain;background:var(--tile);border-radius:8px;cursor:crosshair;touch-action:none}#box p{margin:8px 0}
