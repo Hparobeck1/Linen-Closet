@@ -161,7 +161,7 @@ function weatherFit(T,shoe){if(!sky)return 0;const has=T.reduce((a,t)=>a+heat(t)
 // ---------- taste: learned from thumbs down, outfits saved and outfits worn ----------
 // kept as one small entry beside the outfits, so it follows the closet into backups and accounts
 const mind=()=>{const t=over.outfits._taste||{},l=a=>(Array.isArray(a)?a:[]).filter(x=>typeof x=='string');return{no:l(t.no),skip:l(t.skip),wear:'mwx'.includes(t.wear||'-')?t.wear:''}};
-const wearing=()=>mind().wear;
+const wearing=()=>mind().wear||(CFG.own?'m':'');
 const setMind=m=>put('outfits','_taste',m.no.length||m.skip.length||m.wear?{name:'',items:[],no:m.no.slice(-300),skip:m.skip.slice(-200),wear:m.wear||''}:null);
 const BIN=t=>t.C<12?t.L<30?'dark':t.L<70?'grey':'light':['red','orange','yellow','green','teal','blue','purple','pink'][Math.floor(((t.h/6.2832+1)%1)*8)];
 function feats(ids){const T=ids.map(i=>by[i]&&[by[i],trait(by[i])]).filter(Boolean),F=[];T.forEach(([a,t],n)=>{F.push(['i'+a.id,.9]);for(const[b,u]of T.slice(n+1)){const x=a.id<b.id?a.id+' '+b.id:b.id+' '+a.id,y=[a.cat+t.k,b.cat+u.k].sort().join(),z=[a.cat+BIN(t),b.cat+BIN(u)].sort().join();F.push(['p'+x,.8],['k'+y,.45],['c'+z,.35])}});return F}
