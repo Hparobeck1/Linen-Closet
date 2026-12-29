@@ -1,7 +1,7 @@
 (()=>{
 'use strict';
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),wait=t=>new Promise(r=>setTimeout(r,t));
-const CFG=Object.assign({title:'Hangwell'},window.CLOSET),BLANK='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+const CFG=Object.assign({title:'Linen Closet'},window.CLOSET),BLANK='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 const base=(()=>{const e=$('data');try{return e?JSON.parse(e.textContent):{items:[],outfits:[]}}catch{return{items:[],outfits:[]}}})();
 const CAT={outer:'Jackets',top:'Tops',dress:'Dresses',pants:'Bottoms',shoes:'Shoes'},ONE={outer:'Jacket',top:'Top',dress:'Dress',pants:'Bottoms',shoes:'Shoes'},ORDER=['outer','top','dress','pants','shoes'];
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -490,7 +490,7 @@ async function unpack(j,tell){if(j?.app!='closet'||!Array.isArray(j.items))throw
   for(const o of(Array.isArray(j.outfits)?j.outfits:[]).slice(0,3000)){if(!/^[\w-]{1,60}$/.test(o.id)||!Array.isArray(o.items))continue;const d={name:str(o.name,40)||'Outfit',items:o.items.filter(x=>typeof x=='string').slice(0,6),tags:str(o.tags,120),note:str(o.note,160),at:+o.at||1,worn:(Array.isArray(o.worn)?o.worn:[]).filter(x=>/^\d{4}-\d\d-\d\d$/.test(x)).slice(-400)};over.outfits[o.id]=d;await St.set('outfits',o.id,d)}if(j.taste&&typeof j.taste=='object'){const m=mind(),l=(a,b)=>[...new Set([...b,...(Array.isArray(a)?a:[]).filter(x=>typeof x=='string'&&/^[\w -]{1,400}$/.test(x))])];await setMind({no:l(j.taste.no,m.no),skip:l(j.taste.skip,m.skip)})}render();return ok}
 function account(){const k=St?.kind,c=k=='cloud';$('a-body').innerHTML=`<h2>${esc(c?user.name||'Your account':k=='claude'?CFG.title:'On this device')}</h2><p class="meta">${esc(c?user.email:k=='claude'?'Saved privately with your Claude account.':cloud?'Your clothes are saved only here. Sign in to back them up and use them on any device.':'Your clothes are saved only on this device.')}</p><div class="list" style="margin-top:14px">${!c&&cloud?'<button data-x="login"><b>Sign in</b></button>':''}${k=='device'?'<button data-x="copies">Daily backups</button><div id="copies" hidden></div>':''}<button data-x="save">Save a backup file</button><label>Bring in a backup file<input type="file" id="a-file" accept=".json,.closet,application/json"></label>${CFG.privacy?`<a href="${esc(CFG.privacy)}" target="_blank" rel="noopener">Privacy</a>`:''}${c?'<button data-x="out">Sign out</button><button data-x="gone" class="err">Delete my account</button>':k=='device'?'<button data-x="wipe" class="err">Erase everything here</button>':''}${mind().no.length?`<button data-x="forget">Forget what it learned from ${mind().no.length} thumbs down</button>`:''}${CFG.version?`<button data-x="update">Check for updates</button>`:''}</div>${CFG.weather?'<p class="meta" style="font-size:13px;margin-top:12px">Weather by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>, using your rough area only.</p>':''}<p id="a-say" class="meta" role="status" style="min-height:22px;margin-top:12px"></p>`;if(!A.open)A.showModal()}
 const asay=(t,e)=>{const s=$('a-say');if(s){s.textContent=t;s.className=e?'err':'meta'}};
-A.addEventListener('change',async e=>{if(e.target.id!='a-file')return;const f=e.target.files[0];e.target.value='';if(!f)return;try{asay('Opening the file');const n=await unpack(JSON.parse(await f.text()),asay);A.close();go('closet');toast(`Brought in ${n} item${n==1?'':'s'}`)}catch(x){console.warn(x);asay(x.message=='format'||x instanceof SyntaxError?'That isn’t a Hangwell backup file.':'Something stopped partway. Try again; nothing will be doubled.',1)}});
+A.addEventListener('change',async e=>{if(e.target.id!='a-file')return;const f=e.target.files[0];e.target.value='';if(!f)return;try{asay('Opening the file');const n=await unpack(JSON.parse(await f.text()),asay);A.close();go('closet');toast(`Brought in ${n} item${n==1?'':'s'}`)}catch(x){console.warn(x);asay(x.message=='format'||x instanceof SyntaxError?'That isn’t a Linen Closet backup file.':'Something stopped partway. Try again; nothing will be doubled.',1)}});
 let sure='';A.addEventListener('click',async e=>{const b=e.target.closest('[data-x]'),x=b?.dataset.x;if(!x)return;
   if(x=='login'){A.close();login(true)}
   if(x=='copies'){const h=$('copies');if(!h.hidden){h.hidden=true;return}const L=await St.copies().catch(()=>[]);h.hidden=false;h.innerHTML=(L.length?L.map(c=>`<button data-x="back" data-c="${esc(c.id)}">${c.id=='before'?'Before your last restore':esc(new Date(c.at).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}))}<span>${c.n} pieces, ${c.o} outfits</span></button>`).join(''):'<p class="meta">The first one saves after you change something.</p>')+'<p class="meta">Saved on this phone every day you open the app, for two weeks. A backup file also protects you if you lose the phone.</p>'}
@@ -505,33 +505,33 @@ let sure='';A.addEventListener('click',async e=>{const b=e.target.closest('[data
 // ---------- sign-in screen: three dressed mannequins, new outfits every time, and one time in ten one of them got dressed in the dark ----------
 // each is [jacket, top or dress, pants or skirt, shoes], each piece is 'kind color'
 // every outfit sticks to one style
-const FITS=[
+const STYLE={},FITS=[
  // preppy
- 'blazer #2b3550|shirt #f4f0e4|chino #cdb98f|loafer #5a2f22','|rugby #3f5a46|chino #e0d3b6|boat #6b4429','|cable #efe6d2|mini #2b3550|loafer #5a2f22',
+ ['blazer #2b3550|shirt #f4f0e4|chino #cdb98f|loafer #5a2f22','|rugby #3f5a46|chino #e0d3b6|boat #6b4429','|cable #efe6d2|mini #2b3550|loafer #5a2f22'],
  // workwear
- 'shacket #8a6a45|tee #f4f0e4|jeans #34435c|boot #8a5a35','|flannel #a3543f|jeans #34435c|boot #8a5a35',
+ ['shacket #8a6a45|tee #f4f0e4|jeans #34435c|boot #8a5a35','|flannel #a3543f|jeans #34435c|boot #8a5a35'],
  // streetwear
- '|hoodie #8b9080|cargo #4d5140|low #f0ede4','bomber #2d3033|tee #f4f0e4|wide #4a5058|low #f0ede4',
+ ['|hoodie #8b9080|cargo #4d5140|low #f0ede4','bomber #6a7350|tee #f4f0e4|wide #7f9bbb|low #f0ede4'],
  // quiet neutrals
- 'coat #b8946a|turtle #efe6d2|trouser #5a4c40|loafer #3a241c','|turtle #efe6d2|midi #c4a982|flat #6b4429','trench #cbb48c|tee #f4f0e4|jeans #34435c|flat #2b2427',
- // all black, a little rock
- 'leather #2a2829|tee #f4f0e4|jeans #2f3036|boot #242124','leather #2a2829|slip #2f2d30||boot #242124',
+ ['coat #b8946a|turtle #efe6d2|trouser #5a4c40|loafer #3a241c','|turtle #efe6d2|midi #c4a982|flat #6b4429','trench #cbb48c|tee #f4f0e4|jeans #4a6285|flat #6b4429'],
+ // leather jackets
+ ['leather #7a4a2c|tee #f4f0e4|jeans #4a6285|boot #5a3622','leather #2a2829|slip #e6dac2||boot #3a2a24'],
  // summer
- '|sun #e9d3a8||sandal #a9743f','|sshirt #f1ead8|shorts #b9a27a|boat #7a4b30','ocardi #efe6d2|sun #b7c2a0||flat #a9743f',
+ ['|sun #e9d3a8||sandal #a9743f','|sshirt #f1ead8|shorts #b9a27a|boat #7a4b30','ocardi #efe6d2|sun #b7c2a0||flat #a9743f'],
  // dressed up
- 'blazer #26262b|shirt #f4f0e4|dressp #26262b|loafer #1c1a1d','|wrap #7a3f52||heel #4a2230','|slip #3f5a46||heel #2b2427',
+ ['blazer #6f7278|shirt #f4f0e4|dressp #6f7278|loafer #3a241c','|wrap #7a3f52||heel #4a2230','|slip #3f5a46||heel #b98a5a'],
  // sporty
- 'track #2b3550|tee #f4f0e4|trackp #2b3550|runner #f0ede4','|tank #7d8a6a|leggings #3c463a|runner #f0ede4',
+ ['track #2b3550|tee #f4f0e4|trackp #2b3550|runner #f0ede4','|tank #7d8a6a|leggings #4c5a48|runner #f0ede4'],
  // outdoors
- 'fleecej #cbb48c|long #efe6d2|cords #55603f|hike #6b4a2c','puffer #55603f|crew #efe6d2|jeans #34435c|hike #6b4a2c'];
+ ['fleecej #cbb48c|long #efe6d2|cords #55603f|hike #6b4a2c','puffer #a3543f|crew #efe6d2|jeans #34435c|hike #6b4a2c']].flatMap((g,n)=>g.map(f=>(STYLE[f]=n,f)));
 const ODD=['parka #e0672f|camp #3fa7a0|swim #e3b23c|flip #d8577a','|bball #e0672f|snowp #6a4a8c|heel #3f8f5a','blazer #2b3550|tank #e3b23c|snowp #d8577a|clog #7ac043','puffer #e98fb0|flannel #3f8f5a|mini #e3b23c|rainb #e8c21c','ski #3fa7a0|svest #a3543f|cshorts #b69a5a|heel #c22f3a','|jersey #7a4fa0|cords #e0672f|snowb #3fa7a0','blazer #c22f3a|camp #e3b23c|gyms #3f8f5a|snowb #6a4a8c','rain #e8c21c|turtle #d8577a|swim #3fa7a0|cowboy #6b4429'];
 const dressed=f=>look(f.split('|').map((x,n)=>{if(!x)return null;const[k,c]=x.split(' '),[cat,,a]=SPEC[k];return{id:'login'+n,cat,name:'',art:{...(a||{k}),c}}})).replaceAll('loading="lazy"','decoding="async"');
 const SKIRTS=/\|(dress|sun|wrap|kdress|slip) |\|(mini|midi|dskirt) /;
 let onNow=[],swapT=0,swapN=0;
 const anyOf=a=>a[Math.floor(Math.random()*a.length)];
-// never two alike, and always at least one dress or skirt among the three
-function nextFit(n){const rest=onNow.filter((f,i)=>f&&i!=n),pool=FITS.filter(f=>!onNow.includes(f));return anyOf(rest.length>1&&!rest.some(f=>SKIRTS.test(f))?pool.filter(f=>SKIRTS.test(f)):pool)}
-function crowd(){const old=onNow;onNow=[];for(const n of[0,2,1]){let f;do f=nextFit(n);while(old.includes(f));onNow[n]=f}if(Math.random()<.1)onNow[Math.floor(Math.random()*3)]=anyOf(ODD);$('l-man').innerHTML=onNow.map(f=>`<div class="who">${dressed(f)}</div>`).join('')}
+// three different styles, and always at least one dress or skirt among the three
+function nextFit(n){const rest=onNow.filter((f,i)=>f&&i!=n),pool=FITS.filter(f=>!onNow.includes(f)&&!rest.some(r=>STYLE[r]==STYLE[f]));return anyOf(rest.length>1&&!rest.some(f=>SKIRTS.test(f))?pool.filter(f=>SKIRTS.test(f)):pool)}
+function crowd(){const old=onNow;onNow=[];for(const n of[0,2,1]){let f,k=9;do f=nextFit(n);while(old.includes(f)&&k--);onNow[n]=f}if(Math.random()<.1)onNow[Math.floor(Math.random()*3)]=anyOf(ODD);$('l-man').innerHTML=onNow.map(f=>`<div class="who">${dressed(f)}</div>`).join('')}
 function swap(){if($('login').hidden){clearInterval(swapT);return}if(document.hidden)return;if($('intro')){clearInterval(swapT);swapT=setInterval(()=>{if($('intro'))return;clearInterval(swapT);swapT=setInterval(swap,2600)},150);return}let n=[1,0,2][swapN++%3];if(ODD.includes(onNow[n]))n=[1,0,2][swapN++%3];const f=nextFit(n),w=$('l-man').children[n],t=document.createElement('div');onNow[n]=f;t.innerHTML=dressed(f);const e=t.firstChild;
   once(Promise.all([...e.querySelectorAll('img')].map(x=>x.decode().catch(()=>{}))),900).then(()=>{const o=w.lastElementChild;w.append(e);const still=matchMedia('(prefers-reduced-motion:reduce)').matches;if(still)return o.remove();e.animate([{opacity:0},{opacity:1}],{duration:450,easing:'ease-out'}).finished.catch(()=>{}).then(()=>o.remove())})}
 function login(back){const L=$('login');L.hidden=false;crowd();swapN=0;clearInterval(swapT);swapT=setInterval(swap,2600);$('l-apple').hidden=!CFG.apple;$('l-try').textContent=back?'Not now':'Try it without an account';$('l-say').textContent=''}
