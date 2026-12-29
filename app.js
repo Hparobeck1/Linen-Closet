@@ -489,7 +489,39 @@ let sure='';A.addEventListener('click',async e=>{const b=e.target.closest('[data
   if(x=='gone'||x=='wipe'){if(sure!=x){sure=x;b.textContent=x=='gone'?'Tap again to delete your account and all your clothes':'Tap again to erase everything here';setTimeout(()=>{sure='';if(b.isConnected)b.textContent=x=='gone'?'Delete my account':'Erase everything here'},5000);return}sure='';b.disabled=true;asay('Deleting');try{if(x=='gone')await cloud.remove();else{await St.clear();over={items:{},outfits:{}};S.b={};picks=[]}A.close();render();toast(x=='gone'?'Your account was deleted':'Erased')}catch(q){b.disabled=false;asay(/cancel|closed/.test(q?.code||q?.message||'')?'Nothing was deleted.':'Couldn’t delete it. Check your connection and try again.',1)}}});
 
 // ---------- sign in and start ----------
-function login(back){const L=$('login');L.hidden=false;$('l-man').innerHTML='<img src="man-login.svg'+(CFG.version?'?v='+CFG.version:'')+'" alt="">';$('l-apple').hidden=!CFG.apple;$('l-try').textContent=back?'Not now':'Try it without an account';$('l-say').textContent=''}
+// ---------- sign-in screen: three dressed mannequins, new outfits every time, and one time in ten one of them got dressed in the dark ----------
+// each is [jacket, top or dress, pants or skirt, shoes], each piece is 'kind color'
+// every outfit sticks to one style
+const FITS=[
+ // preppy
+ 'blazer #2b3550|shirt #f4f0e4|chino #cdb98f|loafer #5a2f22','|rugby #3f5a46|chino #e0d3b6|boat #6b4429','|cable #efe6d2|mini #2b3550|loafer #5a2f22',
+ // workwear
+ 'shacket #8a6a45|tee #f4f0e4|jeans #34435c|boot #8a5a35','|flannel #a3543f|jeans #34435c|boot #8a5a35',
+ // streetwear
+ '|hoodie #8b9080|cargo #4d5140|low #f0ede4','bomber #2d3033|tee #f4f0e4|wide #4a5058|low #f0ede4',
+ // quiet neutrals
+ 'coat #b8946a|turtle #efe6d2|trouser #5a4c40|loafer #3a241c','|turtle #efe6d2|midi #c4a982|flat #6b4429','trench #cbb48c|tee #f4f0e4|jeans #34435c|flat #2b2427',
+ // all black, a little rock
+ 'leather #2a2829|tee #f4f0e4|jeans #2f3036|boot #242124','leather #2a2829|slip #2f2d30||boot #242124',
+ // summer
+ '|sun #e9d3a8||sandal #a9743f','|sshirt #f1ead8|shorts #b9a27a|boat #7a4b30','ocardi #efe6d2|sun #b7c2a0||flat #a9743f',
+ // dressed up
+ 'blazer #26262b|shirt #f4f0e4|dressp #26262b|loafer #1c1a1d','|wrap #7a3f52||heel #4a2230','|slip #3f5a46||heel #2b2427',
+ // sporty
+ 'track #2b3550|tee #f4f0e4|trackp #2b3550|runner #f0ede4','|tank #7d8a6a|leggings #3c463a|runner #f0ede4',
+ // outdoors
+ 'fleecej #cbb48c|long #efe6d2|cords #55603f|hike #6b4a2c','puffer #55603f|crew #efe6d2|jeans #34435c|hike #6b4a2c'];
+const ODD=['parka #e0672f|camp #3fa7a0|swim #e3b23c|flip #d8577a','|bball #e0672f|snowp #6a4a8c|heel #3f8f5a','blazer #2b3550|tank #e3b23c|snowp #d8577a|clog #7ac043','puffer #e98fb0|flannel #3f8f5a|mini #e3b23c|rainb #e8c21c','ski #3fa7a0|svest #a3543f|cshorts #b69a5a|heel #c22f3a','|jersey #7a4fa0|cords #e0672f|snowb #3fa7a0','blazer #c22f3a|camp #e3b23c|gyms #3f8f5a|snowb #6a4a8c','rain #e8c21c|turtle #d8577a|swim #3fa7a0|cowboy #6b4429'];
+const dressed=f=>look(f.split('|').map((x,n)=>{if(!x)return null;const[k,c]=x.split(' '),[cat,,a]=SPEC[k];return{id:'login'+n,cat,name:'',art:{...(a||{k}),c}}}));
+const SKIRTS=/\|(dress|sun|wrap|kdress|slip) |\|(mini|midi|dskirt) /;
+let onNow=[],swapT=0,swapN=0;
+const anyOf=a=>a[Math.floor(Math.random()*a.length)];
+// never two alike, and always at least one dress or skirt among the three
+function nextFit(n){const rest=onNow.filter((f,i)=>f&&i!=n),pool=FITS.filter(f=>!onNow.includes(f));return anyOf(rest.length>1&&!rest.some(f=>SKIRTS.test(f))?pool.filter(f=>SKIRTS.test(f)):pool)}
+function crowd(){const old=onNow;onNow=[];for(const n of[0,2,1]){let f;do f=nextFit(n);while(old.includes(f));onNow[n]=f}if(Math.random()<.1)onNow[Math.floor(Math.random()*3)]=anyOf(ODD);$('l-man').innerHTML=onNow.map(f=>`<div class="who">${dressed(f)}</div>`).join('')}
+function swap(){if($('login').hidden){clearInterval(swapT);return}if(document.hidden)return;let n=[1,0,2][swapN++%3];if(ODD.includes(onNow[n]))n=[1,0,2][swapN++%3];const f=nextFit(n),w=$('l-man').children[n],t=document.createElement('div');onNow[n]=f;t.innerHTML=dressed(f);const e=t.firstChild;
+  Promise.all([...e.querySelectorAll('img')].map(x=>x.decode().catch(()=>{}))).then(()=>{const o=w.lastElementChild;w.append(e);const still=matchMedia('(prefers-reduced-motion:reduce)').matches;if(still)return o.remove();e.animate([{opacity:0},{opacity:1}],{duration:450,easing:'ease-out'}).finished.catch(()=>{}).then(()=>o.remove())})}
+function login(back){const L=$('login');L.hidden=false;crowd();swapN=0;clearInterval(swapT);swapT=setInterval(swap,2600);$('l-apple').hidden=!CFG.apple;$('l-try').textContent=back?'Not now':'Try it without an account';$('l-say').textContent=''}
 for(const[w,id]of[['google','l-google'],['apple','l-apple']])$(id).onclick=async()=>{const s=$('l-say'),b=[$('l-google'),$('l-apple')];b.forEach(x=>x.disabled=true);s.className='meta';s.textContent='Opening sign-in';try{await cloud.signIn(w);s.textContent='Signing you in'}catch(e){console.warn(e);const c=(e?.code||'')+(e?.message||'');s.className='err';s.textContent=/cancel|closed/i.test(c)?'':/network/i.test(c)?'No connection. Try again when you’re online.':/unauthorized-domain/.test(c)?'This web address isn’t allowed to sign in yet.':'Sign-in didn’t work. Try again.'}b.forEach(x=>x.disabled=false)};
 $('l-try').onclick=()=>{try{localStorage.setItem('closet-try','1')}catch{}$('login').hidden=true;if(St?.kind!='device')start(idb())};
 let stops=[],run=0;
