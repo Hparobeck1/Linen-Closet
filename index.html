@@ -5,11 +5,11 @@ if(w=='henry'){document.write(hold);var tries=0,go=function(){fetch(H+'?'+Date.n
 if(!window.indexedDB||!indexedDB.databases)return;document.write(hold);
 var done=function(v){try{S.setItem(k,v)}catch(e){}if(S.getItem(k)==v)location.reload()};
 setTimeout(function(){location.reload()},3000);indexedDB.databases().then(function(l){done(l.some(function(d){return d.name=='closet'})?'henry':'friend')},function(){done('friend')})})()</script><meta charset="utf-8">
-<title>Hangwell</title>
+<title>Linen Closet</title>
 <meta name="description" content="Keep every piece you own, search it, and build outfits on a wooden mannequin.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#d9dfd0"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Hangwell"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png?v=2"><link rel="apple-touch-icon" href="icon-180.png?v=2">
-<link rel="stylesheet" href="app.css?v=78b2de">
+<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#d9dfd0"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Linen Closet"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png?v=2"><link rel="apple-touch-icon" href="icon-180.png?v=2">
+<link rel="stylesheet" href="app.css?v=8bc8fb">
 </head><body><div id="intro" aria-hidden="true"></div><script>(function(){var c=document.getElementById('intro'),d=document.documentElement;d.dataset.intro='1';try{var n=performance.getEntriesByType('navigation')[0],s=sessionStorage,j=s.getItem('closet-jump'),app=navigator.standalone===true||matchMedia('(display-mode:standalone)').matches;if(j=='drawn'){c.innerHTML='<svg width="150" height="118" viewBox="200 270 624 450" fill="none" stroke="currentColor" stroke-width="32" stroke-linecap="round" stroke-linejoin="round"><path pathLength="1" d="M448 372a64 64 0 1 1 90 58c-18 9-26 20-26 40v26"/><path pathLength="1" d="M512 496C420 520 330 580 236 668"/><path pathLength="1" d="M512 496C604 520 694 580 788 668"/></svg>';c.firstChild.style.setProperty('--o',1)}else if(j?j!='blank':!app&&n&&n.type=='reload'){s.removeItem('closet-jump');c.remove();return}}catch(e){}setTimeout(function(){if(!window.TOON||!c.firstChild)c.remove()},7000)})()</script>
 <header><div class="wrap"><div class="bar"><h1 id="title">Today</h1><button class="ico" id="cal" aria-label="What you wore" hidden><svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3.500" y="5" width="17" height="15.500" rx="2.500"/><path d="M3.500 10h17M8 2.500V6M16 2.500V6"/></svg></button><button class="ico" id="sb" aria-label="Search" aria-expanded="false"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 6 6"/></svg></button><button class="ico" id="me" aria-label="Account and backup"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></button><button class="ico" id="add" aria-label="Add an item"><svg width="26" height="26" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 4v18M4 13h18"/></svg></button></div>
 <div id="finder" hidden><div class="find"><svg width="20" height="20" fill="none" stroke="#666" stroke-width="2"><circle cx="9" cy="9" r="6"/><path d="m14 14 5 5"/></svg><input id="q" type="search" aria-label="Search" placeholder="Search" autocomplete="off" enterkeyhint="search"><button id="clr" aria-label="Clear search" hidden>×</button></div><div class="tabs" id="chips"></div></div></div></header>
@@ -37,16 +37,16 @@ setTimeout(function(){location.reload()},3000);indexedDB.databases().then(functi
 <div class="save"><button class="pri wide" id="f-save">Add to closet</button></div></form></dialog>
 <dialog id="tips" aria-labelledby="tips-t"><div class="head"><b id="tips-t">How to take good photos</b><button class="x" aria-label="Close">×</button></div><div class="in" id="tips-b"></div></dialog>
 <dialog id="acct" aria-label="Account and backup"><div class="head"><b>Account and backup</b><button class="x" aria-label="Close">×</button></div><div class="in" id="a-body"></div></dialog>
-<div id="login" hidden><div id="l-man" aria-hidden="true"></div><div class="box"><h1>Hangwell</h1><p>Your clothes and outfits, in your pocket.</p>
+<div id="login" hidden><div id="l-man" aria-hidden="true"></div><div class="box"><h1>Linen Closet</h1><p>Your clothes and outfits, in your pocket.</p>
 <button class="pri wide" id="l-google"><i><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.500c3.500 0 6.700 1.200 9.200 3.600l6.900-6.900C35.900 2.400 30.500 0 24 0 14.600 0 6.500 5.400 2.600 13.200l8 6.200C12.400 13.700 17.700 9.500 24 9.500z"/><path fill="#4285F4" d="M47 24.600c0-1.600-.1-3.100-.4-4.600H24v9h12.900c-.6 3-2.200 5.500-4.800 7.200l7.700 6C44.400 38 47 31.900 47 24.600z"/><path fill="#FBBC05" d="M10.500 28.600a14.500 14.500 0 0 1 0-9.200l-8-6.200a24 24 0 0 0 0 21.600z"/><path fill="#34A853" d="M24 48c6.500 0 11.900-2.100 15.900-5.800l-7.700-6c-2.200 1.500-4.900 2.300-8.200 2.300-6.300 0-11.600-4.200-13.500-9.900l-8 6.200C6.500 42.600 14.600 48 24 48z"/></svg></i>Continue with Google</button>
 <button class="pri wide" id="l-apple">Continue with Apple</button><button class="sec wide" id="l-try"></button><p id="l-say" role="status"></p><small>By continuing you agree to the <a href="privacy.html" target="_blank" rel="noopener">privacy policy</a>.</small></div></div>
 <div id="toast" role="status" popover="manual" hidden></div>
-<script>window.CLOSET={"title":"Hangwell"}</script>
-<script src="toon.js?v=78b2de"></script>
-<script src="spin.js?v=78b2de"></script>
-<script src="seg.js?v=78b2de"></script>
-<script src="config.js?v=78b2de"></script>
-<script src="cloud.js?v=78b2de"></script>
-<script src="app.js?v=78b2de"></script>
+<script>window.CLOSET={"title":"Linen Closet"}</script>
+<script src="toon.js?v=8bc8fb"></script>
+<script src="spin.js?v=8bc8fb"></script>
+<script src="seg.js?v=8bc8fb"></script>
+<script src="config.js?v=8bc8fb"></script>
+<script src="cloud.js?v=8bc8fb"></script>
+<script src="app.js?v=8bc8fb"></script>
 
 </body></html>
