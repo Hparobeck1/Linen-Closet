@@ -88,7 +88,8 @@ const ART={outer:{k:'jacket',c:'#7a6a55'},top:{k:'crew',c:'#8a8a90'},pants:{k:'c
 function look(ids,cls=''){const p=ids.map(i=>typeof i=='string'?by[i]:i).filter(Boolean),g=c=>p.find(i=>i.cat==c),o=g('outer'),t=g('dress')||g('top'),l=g('dress')?null:g('pants'),s=g('shoes');
   const worn=(i,side,q)=>T(i,q)||TOON.uri({...(i.art||ART[i.cat]),worn:side}),art=i=>T(i,'')||TOON.uri(i.art||ART[i.cat]);
   const sf=s&&TOON.frontURI(s.art||ART.shoes),sleeved=o&&(o.art?.sl!='none'&&o.art?.k!='vest'),under=o&&t?!sleeved?' unv':t.cat=='dress'?' und':' unt':'';
-  return`<div class="look ${cls}"><div class="fig">${o?img(worn(o,'back','-n'),'','mo'):''}${t?img(worn(t,'back','-n'),'','mt'+under):''}${img((CFG.man||'')+(sleeved?'man-b.svg':'man-a.svg')+(CFG.version?'?v='+CFG.version:''),'','mn')}${s?img(sf,s.name,'ms sl')+img(sf,'','ms sr'):''}${l?img(art(l),l.name,'ml'):''}${t?img(worn(t,'front','-m'),t.name,'mt'+under):''}${o?img(worn(o,'front','-m'),o.name,'mo'):''}</div></div>`}
+  const slim=!!g('dress')||l?.art?.k=='skirt';
+  return`<div class="look ${cls}"><div class="fig${slim?' slim':''}">${o?img(worn(o,'back','-n'),'','mo'):''}${t?img(worn(t,'back','-n'),'','mt'+under):''}${img((CFG.man||'')+(slim?sleeved?'man-d.svg':'man-c.svg':sleeved?'man-b.svg':'man-a.svg')+(CFG.version?'?v='+CFG.version:''),'','mn')}${s?img(sf,s.name,'ms sl')+img(sf,'','ms sr'):''}${l?img(art(l),l.name,'ml'):''}${t?img(worn(t,'front','-m'),t.name,'mt'+under):''}${o?img(worn(o,'front','-m'),o.name,'mo'):''}</div></div>`}
 const card=i=>`<button class="card" data-i="${esc(i.id)}">${pic(i)}<b>${esc(i.name)}</b><span>${esc(i.brand||ONE[i.cat])}</span></button>`;
 const ocard=o=>`<button class="card" data-o="${esc(o.id)}">${look(o.items)}<b>${esc(o.name)}</b></button>`;
 
@@ -200,7 +201,7 @@ let ideas=[],ideaSig='',deal2=0;
 const DRESS={blazer:3,shirt:2.6,sshirt:1.7,loafer:2.6,lug:1.9,chino:2,qz:1.7,crew:1.4,long:1.1,tee:.9,tank:.5,hood:.6,jacket:1.4,zip:1.1,sherpa:1.2,vest:1.4,jeans:1.1,shorts:.5,skirt:1.8,low:1.1,runner:.2,trail:.4,slide:0,dress:2.1,ldress:2.3,tdress:2.1};
 function trait(i){const a=i.art||{},c=/^#[0-9a-f]{6}$/i.test(a.c||'')?a.c:'#8a8a8a',[L,x,y]=lab(...rgb(c)),K=kindOf(i),t=' '+(i.tags+' '+i.name+' '+(SPEC[K]?.[5]||'')).toLowerCase().replace(/[^a-z0-9]+/g,' ')+' ',is=q=>new RegExp(' ('+q+') ').test(t),k=SPEC[K]?.[3]||K;let f=SPEC[K]?.[4]??DRESS[k]??1.2;const suit=is('suit');if(suit||is('formal|interview'))f=Math.max(f,2.8);const C=Math.hypot(x,y),worn=!!(a.paint||a.raw)||is('distressed|ripped|studio');if(worn)f=Math.min(f,.9);
   const logo=!!(a.text||a.print)||is('logo|college'),sport=is('gym|ski|soccer|sport|running|basketball')&&!is('sport coat');if(sport)f=Math.min(f,.8);
-  return{k,K,L,C,f,suit,worn,logo,sport,h:Math.atan2(y,x),loud:!!a.paint||!!(a.pat&&a.pat!='cord'&&a.pat!='quilt')||is('loud|statement|bright')||C>42&&L>32,warm:is('warm|winter|wool|sherpa|ski')||['sherpa','vest'].includes(a.k),cool:is('summer|short|sandals')||a.sl=='short'||a.sl=='none'&&a.k!='vest'||['slide','shorts'].includes(a.k),wet:is('rain|waterproof|gore'),suede:is('suede|dry')}}
+  return{v:vibes(i),k,K,L,C,f,suit,worn,logo,sport,h:Math.atan2(y,x),loud:!!a.paint||!!(a.pat&&a.pat!='cord'&&a.pat!='quilt')||is('loud|statement|bright')||C>42&&L>32,warm:is('warm|winter|wool|sherpa|ski')||['sherpa','vest'].includes(a.k),cool:is('summer|short|sandals')||a.sl=='short'||a.sl=='none'&&a.k!='vest'||['slide','shorts'].includes(a.k),wet:is('rain|waterproof|gore'),suede:is('suede|dry')}}
 // what each suggestion is for. m = average dressiness, n = lowest, o/t/p/s = jacket, top, bottoms, shoes
 const FOR=[
   ['Everyday',x=>x.m>1.1&&x.m<2&&!x.loud&&!x.o?.sport&&x.o?.k!='blazer'&&!x.s?.sport,'everyday school casual'],
@@ -213,10 +214,22 @@ const FOR=[
   ['Easy day',x=>!x.o&&x.m<1.6&&!x.loud,'casual lounge'],
   ['Hot day',x=>!x.o&&(x.t?.cool||x.d),'summer',2]];
 const shown=new Set;
+// the styles each type belongs to, so an outfit sticks to one: P preppy, W workwear, S street, A athletic, C clean, E edgy, H summer, D dressed up, O outdoors
+const VIBE=Object.fromEntries(`jacket PWSC|zip SCO|hood SO|blazer PCD|puffer SCO|denim WSCE|leather ESC|bomber SEC|varsity PS|ziphood SA|rain OSC|wind AOS|track AS|fleecej OSP|shacket WCSO|sherpa WOPC|vest POW|pvest POW|ocardi PCH|coat PCD|pea PCDW|trench PCD|parka OS|ski OA
+tee PWSCEHO|hoodie SAO|crew PCWSOE|shirt PCDW|sweat PSCAO|long WSCOE|polo PHC|sshirt PHCS|qz POC|flannel WOSE|denims WC|camp HS|rugby PS|turtle CPDE|vneck PCD|cable PCOD|cardi PCH|svest PC|vtee CSH|henley WCOE|tank AHS|crop SHE|gymt A|jersey AS|bball AS
+jeans PWSCEHO|chino PCHW|sweats AS|shorts PHCS|dressp PCD|rips SEW|wide SCEW|cargo SWO|cords PWCO|joggers AS|trackp AS|trouser CPDS|leggings A|snowp O|jorts HS|gyms AH|swim H|cshorts HOS|skirt PCDE|mini PSE|midi CPDH|dskirt SCHWE
+dress PCDH|ldress PCD|tdress CDH|mdress DHES|sdress PCHW|kdress PCD|wrap DCH|slip DEC|sun H|low PSCHEW|runner ASO|loafer PCD|boot WOCE|hightop SEH|hoops AS|trail OAS|hike OW|chelsea CEDW|lug PWCO|oxford DPC|boat PH|snowb O|rainb O|cowboy WE|slide HAS|sandal HC|flip H|clog HS|slipper H|heel DCE|flat PCDH`.split(/[|\n]/).map(x=>x.split(' ')));
+function vibes(i){const K=kindOf(i),n=' '+(i.name||'')+' '+(SPEC[K]?.[1]||'');return VIBE[K]||(/mary ?jane/i.test(n)?'PD':/pleat/i.test(n)&&i.cat=='pants'?'PC':/camisole|bodysuit/i.test(n)?'CDEH':/blouse/i.test(n)?'PCD':/jumpsuit/i.test(n)?'CDH':/romper/i.test(n)?'H':VIBE[SPEC[K]?.[3]]||'')}
+const oneStyle=T=>{const V=T.map(t=>t.v).filter(Boolean);if(V.length<2)return 0;const best=Math.max(...[...'PWSCEAHDO'].map(l=>V.filter(v=>v.includes(l)).length));return best==V.length?.6:-2.2*(V.length-best)};
 // how well a jacket, top, bottoms or dress, and shoes go together
 function rate(o,t,p,d,s,cold,hot){const x={o,t,p,d,s},T=[o,t,p,d,s].filter(Boolean),F=T.map(t=>t.f);x.m=F.reduce((a,b)=>a+b)/F.length;x.n=Math.min(...F);x.loud=T.filter(t=>t.loud).length;x.logo=T.some(t=>t.logo);x.sport=T.some(t=>t.sport);x.full=!!(x.o?.suit&&x.p?.suit);
     let q=-.8*(Math.max(...F)-x.n)**2-(x.loud>1?(x.loud-1)*3:0)-(x.loud&&x.logo?1.5:0);
     // the rules people actually dress by
+    q+=oneStyle(T);
+    // muddy: brown against grey or black with nothing light to lift it
+    if(T.length>2&&T.every(t=>t.L<62)&&T.some(t=>t.C>9&&t.L<50&&t.h>.5&&t.h<1.7&&t.k!=s?.k)&&T.some(t=>t.C<7&&t.L>30))q-=1.4;
+    // a bare tank belongs with shorts, denim or gym clothes
+    if(t?.K=='tank'&&!o&&(p?.f>1.5||s?.f>1.9))q-=3;
     const bl=x.o?.k=='blazer',sh=x.s,run=sh&&(sh.k=='runner'||sh.k=='trail');
     if(bl){if(x.t&&!/shirt/.test(x.t.k)&&!(x.t.k=='crew'&&!x.t.logo&&!x.t.loud))q-=4;if(sh&&sh.f<1.8)q-=3;if(x.p&&(x.p.worn||x.p.k=='shorts'))q-=3}
     if(x.p?.suit&&!x.o?.suit)q-=x.o?3:1.5;if(x.full){q+=1.2;if(sh&&sh.f<2.4)q-=4;if(x.t&&!/shirt/.test(x.t.k))q-=1}
