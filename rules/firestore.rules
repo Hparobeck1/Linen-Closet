@@ -1,0 +1,84 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function me() { return request.auth != null; }
+    function is(u) { return request.auth != null && request.auth.uid == u; }
+    function str(v, n) { return v is string && v.size() <= n; }
+    // f is a friend of o, and o agreed to it
+    function pal(o, f) { return exists(/databases/$(db)/documents/people/$(o)/friends/$(f)) && get(/databases/$(db)/documents/people/$(o)/friends/$(f)).data.st == 'ok'; }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+
+    // each person's closet: nobody else
+    match /users/{u}/{kind}/{id} {
+      allow read, write: if is(u);
+    }
+
+    // Market: a name others can see once they have your link or email
+    match /people/{u} {
+      allow get: if me();
+      allow create, update: if is(u) && request.resource.data.keys().hasOnly(['name', 'at']) && str(request.resource.data.name, 60);
+      allow delete: if is(u);
+
+      match /friends/{f} {
+        allow read: if is(u) || is(f);
+        allow create: if u != f && request.resource.data.keys().hasOnly(['st', 'name', 'at']) && str(request.resource.data.name, 60)
+          && ((is(u) && request.resource.data.st == 'out')
+           || (is(f) && request.resource.data.st == 'in' && !exists(/databases/$(db)/documents/people/$(u)/blocked/$(f))));
+        allow update: if changed().hasOnly(['st', 'at']) && request.resource.data.st == 'ok'
+          && ((is(u) && resource.data.st == 'in') || (is(f) && resource.data.st == 'out'));
+        allow delete: if is(u) || is(f);
+      }
+      match /blocked/{f} {
+        allow read, write: if is(u);
+      }
+      match /market/{id} {
+        allow read: if is(u) || (me() && pal(u, request.auth.uid));
+        allow create, update: if is(u) && str(request.resource.data.name, 60) && str(request.resource.data.note, 200) && str(request.resource.data.size, 20);
+        allow delete: if is(u);
+      }
+      match /shots/{id} {
+        allow read: if is(u) || (me() && pal(u, request.auth.uid));
+        allow write: if is(u);
+      }
+      match /deals/{id} {
+        allow read, delete: if is(u);
+        allow create: if request.resource.data.keys().hasOnly(['at']) && (is(u) || (me() && pal(u, request.auth.uid)));
+      }
+    }
+
+    // finding a friend by email: only a scrambled copy of the address is kept
+    match /emails/{h} {
+      allow get: if me();
+      allow create, update: if me() && request.resource.data.keys().hasOnly(['uid']) && request.resource.data.uid == request.auth.uid
+        && request.auth.token.email_verified == true && h == hashing.sha256(request.auth.token.email.lower()).toHexString().lower();
+      allow delete: if me() && resource.data.uid == request.auth.uid;
+    }
+
+    match /deals/{id} {
+      function party(d) { return me() && (d.seller == request.auth.uid || d.buyer == request.auth.uid); }
+      function step(a, b) { return resource.data.step == a && request.resource.data.step == b; }
+      allow read: if party(resource.data);
+      allow create: if me() && request.resource.data.buyer == request.auth.uid && request.resource.data.seller != request.auth.uid
+        && request.resource.data.step == 'asked' && pal(request.resource.data.seller, request.auth.uid)
+        && request.resource.data.price is number && request.resource.data.price >= 0 && request.resource.data.fee is number && request.resource.data.fee >= 0
+        && request.resource.data.ship is bool && str(request.resource.data.note, 200);
+      allow update: if party(resource.data) && (
+          (changed().hasOnly(['step', 'at', 'track', 'plan', 'why', 'by']) && (
+              (is(resource.data.seller) && (step('asked', 'yes') || step('paid', 'got') || step('got', 'sent') || step('ready', 'done')))
+           || (is(resource.data.buyer) && ((step('yes', 'paid') && resource.data.ship == true) || (step('yes', 'ready') && resource.data.ship == false) || step('sent', 'done') || step('ready', 'done')))
+           || (request.resource.data.step == 'off' && resource.data.step != 'done' && resource.data.step != 'off')))
+       || (is(resource.data.seller) && changed().hasOnly(['seenS']))
+       || (is(resource.data.buyer) && changed().hasOnly(['seenB'])));
+      allow delete: if party(resource.data) && (resource.data.step == 'done' || resource.data.step == 'off');
+
+      // where to ship it: the seller sees it only between saying yes and it arriving
+      match /addr/{x} {
+        function deal() { return getAfter(/databases/$(db)/documents/deals/$(id)).data; }
+        function now() { return get(/databases/$(db)/documents/deals/$(id)).data; }
+        allow read: if me() && (now().buyer == request.auth.uid || (now().seller == request.auth.uid && now().step in ['yes', 'paid', 'got', 'sent']));
+        allow create: if me() && deal().buyer == request.auth.uid && str(request.resource.data.text, 300);
+        allow delete: if me() && (now().buyer == request.auth.uid || now().seller == request.auth.uid);
+      }
+    }
+  }
+}
