@@ -50,10 +50,38 @@ service cloud.firestore {
         allow read: if own(u) || (me() && pal(u, request.auth.uid));
         allow write: if own(u);
       }
+      // Social: outfit photos. Only the person and the friends they said yes to
+      match /posts/{id} {
+        allow read: if own(u) || (me() && pal(u, request.auth.uid));
+        allow create, update: if own(u) && id.size() < 60 && request.resource.data.keys().hasOnly(['at', 'name', 'occ', 'n', 'w', 'h', 'th', 'fit', 'pieces'])
+          && request.resource.data.at is number && str(request.resource.data.name, 60) && str(request.resource.data.occ, 20) && str(request.resource.data.th, 120000)
+          && request.resource.data.n is int && request.resource.data.n >= 1 && request.resource.data.n <= 3
+          && request.resource.data.pieces is list && request.resource.data.pieces.size() <= 8;
+        allow delete: if own(u);
+      }
+      match /pics/{id} {
+        allow read: if own(u) || (me() && pal(u, request.auth.uid));
+        allow create, update: if own(u) && id.size() < 70 && request.resource.data.keys().hasOnly(['d']) && str(request.resource.data.d, 750000);
+        allow delete: if own(u);
+      }
+      // one heart per person per post: the id is the post, a dash, then who it's from
+      match /hearts/{id} {
+        allow read: if own(u) || (me() && pal(u, request.auth.uid));
+        allow create: if me() && (own(u) || pal(u, request.auth.uid)) && request.resource.data.keys().hasOnly(['p', 'name', 'at'])
+          && str(request.resource.data.p, 60) && str(request.resource.data.name, 60) && request.resource.data.at is number
+          && id == request.resource.data.p + '-' + request.auth.uid && exists(/databases/$(db)/documents/people/$(u)/posts/$(request.resource.data.p));
+        allow delete: if own(u) || (me() && id == resource.data.p + '-' + request.auth.uid);
+      }
       match /deals/{id} {
         allow read, delete: if own(u);
         allow create: if request.resource.data.keys().hasOnly(['at']) && (own(u) || (me() && pal(u, request.auth.uid)));
       }
+    }
+
+    // a reported post: anyone signed in can send one, and only Henry can read them, in Firebase
+    match /reports/{id} {
+      allow create: if me() && request.resource.data.keys().hasOnly(['by', 'of', 'post', 'why', 'at']) && request.resource.data.by == request.auth.uid
+        && str(request.resource.data.of, 60) && str(request.resource.data.post, 60) && str(request.resource.data.why, 60) && request.resource.data.at is number;
     }
 
     // usernames: look one up by typing all of it. Nobody can list them, and a taken one can't be changed or stolen
