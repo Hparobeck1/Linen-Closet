@@ -2,7 +2,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{db}/documents {
     function me() { return request.auth != null; }
-    function is(u) { return request.auth != null && request.auth.uid == u; }
+    function own(u) { return request.auth != null && request.auth.uid == u; }
     function str(v, n) { return v is string && v.size() <= n; }
     // f is a friend of o, and o agreed to it
     function pal(o, f) { return exists(/databases/$(db)/documents/people/$(o)/friends/$(f)) && get(/databases/$(db)/documents/people/$(o)/friends/$(f)).data.st == 'ok'; }
@@ -19,33 +19,33 @@ service cloud.firestore {
     // Market: a name others can see once they have your link or email
     match /people/{u} {
       allow get: if me();
-      allow create, update: if is(u) && request.resource.data.keys().hasOnly(['name', 'at']) && str(request.resource.data.name, 60);
-      allow delete: if is(u);
+      allow create, update: if own(u) && request.resource.data.keys().hasOnly(['name', 'at']) && str(request.resource.data.name, 60);
+      allow delete: if own(u);
 
       match /friends/{f} {
-        allow read: if is(u) || is(f);
+        allow read: if own(u) || own(f);
         allow create: if u != f && request.resource.data.keys().hasOnly(['st', 'name', 'at']) && str(request.resource.data.name, 60)
-          && ((is(u) && request.resource.data.st == 'out')
-           || (is(f) && request.resource.data.st == 'in' && !exists(/databases/$(db)/documents/people/$(u)/blocked/$(f))));
+          && ((own(u) && request.resource.data.st == 'out')
+           || (own(f) && request.resource.data.st == 'in' && !exists(/databases/$(db)/documents/people/$(u)/blocked/$(f))));
         allow update: if changed().hasOnly(['st', 'at']) && request.resource.data.st == 'ok'
-          && ((is(u) && resource.data.st == 'in') || (is(f) && resource.data.st == 'out'));
-        allow delete: if is(u) || is(f);
+          && ((own(u) && resource.data.st == 'in') || (own(f) && resource.data.st == 'out'));
+        allow delete: if own(u) || own(f);
       }
       match /blocked/{f} {
-        allow read, write: if is(u);
+        allow read, write: if own(u);
       }
       match /market/{id} {
-        allow read: if is(u) || (me() && pal(u, request.auth.uid));
-        allow create, update: if is(u) && str(request.resource.data.name, 60) && str(request.resource.data.note, 200) && str(request.resource.data.size, 20);
-        allow delete: if is(u);
+        allow read: if own(u) || (me() && pal(u, request.auth.uid));
+        allow create, update: if own(u) && str(request.resource.data.name, 60) && str(request.resource.data.note, 200) && str(request.resource.data.size, 20);
+        allow delete: if own(u);
       }
       match /shots/{id} {
-        allow read: if is(u) || (me() && pal(u, request.auth.uid));
-        allow write: if is(u);
+        allow read: if own(u) || (me() && pal(u, request.auth.uid));
+        allow write: if own(u);
       }
       match /deals/{id} {
-        allow read, delete: if is(u);
-        allow create: if request.resource.data.keys().hasOnly(['at']) && (is(u) || (me() && pal(u, request.auth.uid)));
+        allow read, delete: if own(u);
+        allow create: if request.resource.data.keys().hasOnly(['at']) && (own(u) || (me() && pal(u, request.auth.uid)));
       }
     }
 
@@ -67,11 +67,11 @@ service cloud.firestore {
         && request.resource.data.ship is bool && str(request.resource.data.note, 200);
       allow update: if party(resource.data) && (
           (changed().hasOnly(['step', 'at', 'track', 'plan', 'why', 'by']) && (
-              (is(resource.data.seller) && (step('asked', 'yes') || step('paid', 'got') || step('got', 'sent') || step('ready', 'done')))
-           || (is(resource.data.buyer) && ((step('yes', 'paid') && resource.data.ship == true) || (step('yes', 'ready') && resource.data.ship == false) || step('sent', 'done') || step('ready', 'done')))
+              (own(resource.data.seller) && (step('asked', 'yes') || step('paid', 'got') || step('got', 'sent') || step('ready', 'done')))
+           || (own(resource.data.buyer) && ((step('yes', 'paid') && resource.data.ship == true) || (step('yes', 'ready') && resource.data.ship == false) || step('sent', 'done') || step('ready', 'done')))
            || (request.resource.data.step == 'off' && resource.data.step != 'done' && resource.data.step != 'off')))
-       || (is(resource.data.seller) && changed().hasOnly(['seenS']))
-       || (is(resource.data.buyer) && changed().hasOnly(['seenB'])));
+       || (own(resource.data.seller) && changed().hasOnly(['seenS']))
+       || (own(resource.data.buyer) && changed().hasOnly(['seenB'])));
       allow delete: if party(resource.data) && (resource.data.step == 'done' || resource.data.step == 'off');
 
       // where to ship it: the seller sees it only between saying yes and it arriving
