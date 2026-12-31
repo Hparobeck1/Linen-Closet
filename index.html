@@ -7,7 +7,7 @@ var done=function(v){try{S.setItem(k,v)}catch(e){}if(S.getItem(k)==v)location.re
 setTimeout(function(){location.reload()},3000);indexedDB.databases().then(function(l){done(l.some(function(d){return d.name=='closet'})?'henry':'friend')},function(){done('friend')})})()</script><meta charset="utf-8">
 <title>Linen Closet</title>
 <meta name="description" content="Keep every piece you own, search it, and build outfits on a wooden mannequin.">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#d9dfd0"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Linen Closet"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png?v=2"><link rel="apple-touch-icon" href="icon-180.png?v=2">
 <link rel="stylesheet" href="app.css?v=9ed2e9"><link rel="stylesheet" href="market.css?v=9ed2e9"><link rel="stylesheet" href="social.css?v=9ed2e9">
 </head><body><div id="intro" aria-hidden="true"></div><script>(function(){var c=document.getElementById('intro'),d=document.documentElement;d.dataset.intro='1';try{var n=performance.getEntriesByType('navigation')[0],s=sessionStorage,j=s.getItem('closet-jump'),app=navigator.standalone===true||matchMedia('(display-mode:standalone)').matches;if(j=='drawn'){c.innerHTML='<svg width="150" height="118" viewBox="200 270 624 450" fill="none" stroke="currentColor" stroke-width="32" stroke-linecap="round" stroke-linejoin="round"><path pathLength="1" d="M448 372a64 64 0 1 1 90 58c-18 9-26 20-26 40v26"/><path pathLength="1" d="M512 496C420 520 330 580 236 668"/><path pathLength="1" d="M512 496C604 520 694 580 788 668"/></svg>';c.firstChild.style.setProperty('--o',1)}else if(j?j!='blank':!app&&n&&n.type=='reload'){s.removeItem('closet-jump');c.remove();return}}catch(e){}setTimeout(function(){if(!window.TOON||!c.firstChild)c.remove()},7000)})()</script>
@@ -59,6 +59,7 @@ setTimeout(function(){location.reload()},3000);indexedDB.databases().then(functi
 <script src="cloud.js?v=9ed2e9"></script>
 <script src="social.js?v=9ed2e9"></script>
 <script src="market.js?v=9ed2e9"></script>
+<script src="zoom.js?v=9ed2e9"></script>
 <script src="app.js?v=9ed2e9"></script>
 
 </body></html>
