@@ -13,10 +13,12 @@ async function write(ops,bad){if(!online())return false;if(S.busy)return false;S
 
 // ---------- drawings from other people ----------
 const safe=v=>typeof v=='string'?v.replace(/'/g,'’').replace(/[<>"&]/g,''):Array.isArray(v)?v.slice(0,400).map(safe):v&&typeof v=='object'?Object.fromEntries(Object.entries(v).filter(([k])=>/^\w{1,20}$/.test(k)).map(([k,x])=>[k,safe(x)])):typeof v=='number'||typeof v=='boolean'?v:null;
-const asItem=d=>{const cat=A.CAT[d.cat]?d.cat:'top',a=d.art&&/^#[0-9a-f]{6}$/i.test(d.art.c)&&/^[a-z]+$/.test(d.art.k)?safe(d.art):null,i={id:'mk'+(d.id||''),name:cut(d.name,60),cat,look:'cartoon',tags:'',brand:'',color:''};if(A.SPEC[d.kind]?.[0]==cat)i.kind=d.kind;if(a)i.art=a;return a?A.sound(i):i};
+// the database can't hold a list inside a list, so those are wrapped on the way out and unwrapped on the way in
+const wrap2=(v,inL)=>Array.isArray(v)?inL?{in_:v.map(x=>wrap2(x,1))}:v.map(x=>wrap2(x,1)):v&&typeof v=='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,wrap2(x)])):v,open2=v=>Array.isArray(v)?v.map(open2):v&&typeof v=='object'?Array.isArray(v.in_)?v.in_.map(open2):Object.fromEntries(Object.entries(v).map(([k,x])=>[k,open2(x)])):v;
+const asItem=d=>{const cat=A.CAT[d.cat]?d.cat:'top',a=d.art&&/^#[0-9a-f]{6}$/i.test(d.art.c)&&/^[a-z]+$/.test(d.art.k)?safe(open2(d.art)):null,i={id:'mk'+(d.id||''),name:cut(d.name,60),cat,look:'cartoon',tags:'',brand:'',color:''};if(A.SPEC[d.kind]?.[0]==cat)i.kind=d.kind;if(a)i.art=a;return a?A.sound(i):i};
 const DATA=/^data:image\/(png|jpeg|webp);base64,[\w+/=]+$/;
 async function shot(u,id){const k=u+'/'+id;if(k in shots)return shots[k];const v=await F.get(P(u,'shots',id)).catch(()=>null),o={};for(const q of['img','real'])if(DATA.test(v?.[q]||''))o[q]=v[q];return shots[k]=o}
-function im(d,cls=''){if(d.art){try{return`<img src="${esc(window.TOON.uri(asItem(d).art))}" alt="" class="${cls}">`}catch{}}const s=shots[d.u+'/'+d.sid];if(!s&&d.u&&d.sid)shot(d.u,d.sid).then(o=>{if(o.img||o.real)document.querySelectorAll(`img[data-shot="${CSS.escape(d.u+'/'+d.sid)}"]`).forEach(m=>m.src=o.img||o.real)});return`<img src="${esc(s?.img||s?.real||'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==')}" data-shot="${esc(d.u+'/'+d.sid)}" alt="" class="${cls}">`}
+function im(d,cls=''){let own='';if(d.art){try{own=window.TOON.uri(asItem(d).art)}catch{}if(own&&!(d.pic&&d.u&&d.sid))return`<img src="${esc(own)}" alt="" class="${cls}">`}const s=shots[d.u+'/'+d.sid];if(!s&&d.u&&d.sid)shot(d.u,d.sid).then(o=>{if(o.img||o.real)document.querySelectorAll(`img[data-shot="${CSS.escape(d.u+'/'+d.sid)}"]`).forEach(m=>m.src=o.img||own||o.real)});return`<img src="${esc(s?.img||own||s?.real||'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==')}" data-shot="${esc(d.u+'/'+d.sid)}" alt="" class="${cls}">`}
 // a drawing-free picture (or a photo) made small enough to send
 async function shrink(src,max,type,q){const m=new Image;m.src=src;await m.decode();const k=Math.min(1,max/Math.max(m.naturalWidth,m.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,m.naturalWidth*k);c.height=Math.max(1,m.naturalHeight*k);c.getContext('2d').drawImage(m,0,0,c.width,c.height);return c.toDataURL(type,q)}
 
@@ -33,7 +35,7 @@ function watch(r){const on=(p,f)=>stops.push(F.watch(p,v=>{if(r==run){f(v||{});b
   on(P(me,'deals'),v=>{got.deals=1;for(const id in dealStop)if(!v[id]){dealStop[id]();delete dealStop[id];delete deals[id]}
     for(const id in v)if(okId(id)&&!dealStop[id]){const s=F.watch('deals/'+id,q=>{if(r!=run)return;if(q)deals[id]={...q,id};else{delete deals[id];F.batch([[P(me,'deals',id),null]]).catch(()=>{})}tidy();badge();if(A.S.tab=='market')draw();refresh()},e=>{delete deals[id];if(e?.code=='permission-denied')F.batch([[P(me,'deals',id),null]]).catch(()=>{})});dealStop[id]=s;stops.push(s)}})}
 // a listing that was held for a deal that fell through goes back up; a finished one comes down
-let tidying='';function tidy(){for(const id in mine){const l=mine[id],d=l.held&&deals[l.held];if(!d)continue;const k=id+d.step;if(tidying==k)continue;if(d.step=='off'){tidying=k;F.batch([[P(me,'market',id),clean({...l,held:''})]]).catch(()=>tidying='')}if(d.step=='done'){tidying=k;F.batch([[P(me,'market',id),null],...(l.art?[[P(me,'shots',id),null]]:[])]).catch(()=>tidying='')}}}
+let tidying='';function tidy(){for(const id in mine){const l=mine[id],d=l.held&&deals[l.held];if(!d)continue;const k=id+d.step;if(tidying==k)continue;if(d.step=='off'){tidying=k;F.batch([[P(me,'market',id),clean({...l,held:''})]]).catch(()=>tidying='')}if(d.step=='done'){tidying=k;F.batch([[P(me,'market',id),null],...(l.art&&!l.pic?[[P(me,'shots',id),null]]:[])]).catch(()=>tidying='')}}}
 
 // ---------- where a deal stands ----------
 const sells=d=>d.seller==me,other=d=>sells(d)?d.buyer:d.seller,who=d=>first(sells(d)?d.bn:d.sn),total=d=>(+d.price||0)+(d.ship?+d.fee||0:0),seen=d=>sells(d)?d.seenS:d.seenB;
@@ -58,6 +60,7 @@ const find=k=>all().find(i=>i.key==k),dealOf=i=>live().find(d=>d.buyer==me&&d.se
 const cardOf=i=>`<button class="card" data-i="${esc(i.key)}"><div class="pic">${im(i)}</div><b>${esc(i.name)}</b><span><strong>${dealOf(i)?'Asked':i.held?'On hold':tag(i)}</strong>${i.size?', '+(i.size=='One size'?'one size':'size '+esc(i.size)):''}</span><span>${esc(first(nm(i.u)))}</span></button>`;
 const note=(h,p,b)=>`<div class="none"><h2>${h}</h2><p>${p}</p>${b||''}</div>`;
 function draw(){const m=$('market');if(!m)return;badge();
+  if(!me&&A.CFG.own&&!A.cloud())return void(m.innerHTML=A.cloud()===false?note('Couldn’t open the Market','Check your connection and try again.','<button class="pri" data-retry>Try again</button>'):'<p class="none">Loading</p>');
   if(!me)return void(m.innerHTML=note('Buy, sell and swap with friends','Sign in first, so your friends know it’s you.','<button class="pri" data-login>Sign in</button>'));
   if(joined===null)return void(m.innerHTML='<p class="none">Loading</p>');
   if(joined===undefined)return void(m.innerHTML=note('Couldn’t open the Market','Check your connection and try again.','<button class="pri" data-retry>Try again</button>'));
@@ -98,10 +101,10 @@ function ask(k){const i=find(k);if(!i)return close();if(AK.k!=k)AK={k,ship:!i.me
 async function send(k){const i=find(k);if(!i||i.held)return say('That one isn’t up anymore'),close();const sell=i.mode=='sell',ship=sell&&AK.ship;let price=sell?+i.price:0,was=0;
   if(sell&&AK.offer!=null){const o=+AK.offer;if(!(o>0&&o<price)){$('mk-offer')?.focus();return say(`Offer something under $${price}`)}was=price;price=o}
   if(ship&&cut(AK.addr,300).length<8){$('mk-addr')?.focus();return say('Add your address first')}
-  const t=!sell&&A.by()[AK.trade],id=A.uid('d'),now=Date.now(),d={seller:i.u,buyer:me,sn:cut(nm(i.u),60),bn:myName(),listing:i.id,k:cut(i.k,60),item:slim(i),mode:i.mode,price,was,fee:ship?+i.fee||0:0,ship,note:cut(AK.note,140),pays:i.pays||[],step:'asked',at:now};if(t)d.trade={...slim(t),k:t.id};
+  const t=!sell&&A.by()[AK.trade],id=A.uid('d'),now=Date.now(),d={seller:i.u,buyer:me,sn:cut(nm(i.u),60),bn:myName(),listing:i.id,k:cut(i.k,60),item:slim(i),mode:i.mode,price,was,fee:ship?+i.fee||0:0,ship,note:cut(AK.note,140),pays:i.pays||[],step:'asked',at:now};if(t){d.trade={...slim(t),k:t.id};delete d.trade.pic}
   const ops=[['deals/'+id,d],[P(i.u,'deals',id),{at:now}],[P(me,'deals',id),{at:now}]];if(ship)ops.push([`deals/${id}/addr/to`,{text:cut(AK.addr,300)}]);
   if(await write(ops)){AK={};close();S.tab='yours';draw();scrollTo(0,0);say('Sent to '+first(d.sn))}}
-const slim=i=>{const o={name:cut(i.name,60),cat:i.cat,size:cut(i.size,20)};if(i.art)o.art=i.art;const k=i.kind||A.kindOf(i);if(k)o.kind=k;return o};
+const slim=i=>{const o={name:cut(i.name,60),cat:i.cat,size:cut(i.size,20)};if(i.art)o.art=wrap2(open2(i.art));if(i.pic||i.toon||i.files)o.pic=1;const k=i.kind||A.kindOf(i);if(k)o.kind=k;return o};
 
 // ---------- listing something ----------
 const lent=()=>new Set(Object.values(mine).map(l=>l.k));
@@ -115,7 +118,7 @@ async function post(){const f=S.form,c=A.by()[f.k],old=f.edit&&mine[f.edit],i=c|
   if(!cut(f.size,20))return formDraw('Add the size first.');if(f.mode=='sell'){if(!(+f.price>0))return formDraw('Add a price first.');if(!f.meet&&!f.ship)return formDraw('Pick meet up, ship it, or both.');if(f.ship&&!pays.length)return formDraw('Add a way to pay you, since you’re shipping it.');A.mem('closet-pay',Object.fromEntries(pays.map(p=>[p.app,p.name])))}
   const id=f.edit||A.uid('m'),b=document.querySelector('[data-post]');if(b){b.disabled=true;b.textContent='Saving'}
   const l={k:f.k,...slim(i),mode:f.mode,price:f.mode=='sell'?+f.price:0,size:cut(f.size,20)||'One size',cond:f.cond,note:cut(f.note,140),meet:f.mode=='swap'||!!f.meet,ship:f.mode=='sell'&&!!f.ship,fee:f.ship?+f.fee||0:0,pays:f.mode=='sell'?pays:[],held:old?.held||'',at:old?.at||Date.now(),real:!!f.photo},s={};
-  try{if(!l.art&&c){const u=await A.fetchPhoto(A.front(c))||A.url(A.front(c));if(u){s.img=await shrink(u,520,'image/webp',.8);if(s.img.length>6e5)s.img=await shrink(u,900,'image/jpeg',.7)}}if(f.photo)s.real=f.photo;if(old&&!s.img){const w=await shot(me,id);if(w.img)s.img=w.img}}catch(e){console.warn(e)}
+  try{if((!l.art||l.pic)&&c){const u=await A.fetchPhoto(A.front(c))||A.url(A.front(c));if(u){s.img=await shrink(u,520,'image/webp',.8);if(s.img.length>6e5)s.img=await shrink(u,900,'image/jpeg',.7)}}if(f.photo)s.real=f.photo;if(old&&!s.img){const w=await shot(me,id);if(w.img)s.img=w.img}}catch(e){console.warn(e)}
   if(!l.art&&!s.img&&!s.real)return formDraw('Add a photo so friends can see it.');
   const ops=[[P(me,'market',id),l],[P(me,'shots',id),s.img||s.real?s:null]].filter(o=>o[1]||old);
   if(await write(ops)){shots[me+'/'+id]=s;S.form=null;close();S.tab='yours';draw();scrollTo(0,0);say(old?'Saved':'Your friends can see it now')}else formDraw()}
@@ -151,7 +154,7 @@ async function wrapUp(d){const b=!sells(d),get=b?d.item:d.trade,giveK=b?d.trade?
   if(ok&&giveK&&A.by()[giveK])ok=await A.drop('items',giveK);if(ok)bye(d,'Your closet is up to date')}
 
 // ---------- friends ----------
-const link=()=>location.origin+location.pathname+'?add='+me;
+const link=()=>(A.CFG.invite||location.origin+location.pathname)+'?add='+me;
 async function invite(){const t=`Add me on Linen Closet so we can swap clothes: ${link()}`;try{if(navigator.share)return void await navigator.share({text:t})}catch(e){if(e?.name=='AbortError')return}try{await navigator.clipboard.writeText(link());say('Link copied. Paste it in a text')}catch{sheet({link:1},'Your invite link',box('Copy this and send it',link()))}}
 const row=(u,p,r,s)=>`<div class="rowi">${ini(p.name)}<div><b>${esc(p.name)}</b>${s?`<span>${s}</span>`:''}</div>${r}</div>`;
 function friends(){const L=Object.entries(pals).filter(([u])=>!blocked[u]),by=s=>L.filter(x=>x[1].st==s).sort((a,b)=>a[1].name.localeCompare(b[1].name)),I=by('in'),O=by('out'),K=by('ok'),X=Object.entries(blocked),n=u=>Object.values(shop[u]||{}).filter(i=>!i.held).length;
@@ -183,7 +186,7 @@ function sizeSheet(){const z=sizes();sheet({sz:1},'Your sizes',`${[['top','Tops,
 
 // ---------- taps ----------
 async function tap(e){const b=e.target.closest('button,a');if(!b||b.disabled)return;const d=b.dataset,has=k=>k in d,o=S.open||{},X=o.d&&deals[o.d];
-  if(has('login'))return A.login(true);if(has('retry'))return user(A.user());if(has('join'))return join();if(has('friends')){S.found='';S.look='';return friends()}if(has('user')){S.un=null;return userSheet()}if(has('usave')){if(await claim()){S.found='';friends();draw();say('You’re @'+myH)}return}if(has('add'))return form();
+  if(has('login'))return A.login(true);if(has('retry'))return A.cloud()===false?location.reload():user(A.user());if(has('join'))return join();if(has('friends')){S.found='';S.look='';return friends()}if(has('user')){S.un=null;return userSheet()}if(has('usave')){if(await claim()){S.found='';friends();draw();say('You’re @'+myH)}return}if(has('add'))return form();
   if(d.tab){S.tab=d.tab;return draw()}if(has('size')){if(!S.mine&&!Object.values(sizes()).some(Boolean)){S.mine=true;return sizeSheet()}S.mine=!S.mine;return draw()}if(has('sizes'))return sizeSheet();
   if(has('zok')){const z={};document.querySelectorAll('[data-z]').forEach(i=>z[i.dataset.z]=cut(i.value,12));A.mem('closet-sizes',z);if(!Object.values(z).some(Boolean))S.mine=false;close();return draw()}
   if(d.save){const s=saved(),on=s.includes(d.save);A.mem('closet-saved',on?s.filter(x=>x!=d.save):[d.save,...s].slice(0,200));b.setAttribute('aria-pressed',!on);draw();return say(on?'Not saved anymore':'Saved. It’s in Yours')}
