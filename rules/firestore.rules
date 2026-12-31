@@ -6,6 +6,11 @@ service cloud.firestore {
     function str(v, n) { return v is string && v.size() <= n; }
     // f is a friend of o, and o agreed to it
     function pal(o, f) { return exists(/databases/$(db)/documents/people/$(o)/friends/$(f)) && get(/databases/$(db)/documents/people/$(o)/friends/$(f)).data.st == 'ok'; }
+    function handle(n) { return n is string && n.matches('^[a-z0-9][a-z0-9._]{1,18}[a-z0-9]$') && !(n in ['admin', 'support', 'help', 'linencloset', 'linen.closet', 'linen_closet']); }
+    // the person's username, if they have one, is really held by them
+    function named(u) { return !('handle' in request.resource.data) || (handle(request.resource.data.handle) && getAfter(/databases/$(db)/documents/names/$(request.resource.data.handle)).data.uid == u); }
+    // giving up a username frees it in the same step, so nobody can hold two
+    function freed() { return !('handle' in resource.data) || !existsAfter(/databases/$(db)/documents/names/$(resource.data.handle)); }
     function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
 
     // each person's closet: nobody else
@@ -16,11 +21,13 @@ service cloud.firestore {
         && (kind != 'items' || request.resource.data.get('name', '').size() <= 80);
     }
 
-    // Market: a name others can see once they have your link or email
+    // Market: a name others can see once they have your link or username
     match /people/{u} {
+      function good() { return request.resource.data.keys().hasOnly(['name', 'at', 'handle']) && str(request.resource.data.name, 60); }
       allow get: if me();
-      allow create, update: if own(u) && request.resource.data.keys().hasOnly(['name', 'at']) && str(request.resource.data.name, 60);
-      allow delete: if own(u);
+      allow create: if own(u) && good() && named(u);
+      allow update: if own(u) && good() && named(u) && (request.resource.data.get('handle', '') == resource.data.get('handle', '') || freed());
+      allow delete: if own(u) && freed();
 
       match /friends/{f} {
         allow read: if own(u) || own(f);
@@ -49,7 +56,16 @@ service cloud.firestore {
       }
     }
 
-    // finding a friend by email: only a scrambled copy of the address is kept
+    // usernames: look one up by typing all of it. Nobody can list them, and a taken one can't be changed or stolen
+    match /names/{n} {
+      allow get: if me();
+      allow create: if me() && handle(n) && request.resource.data.keys().hasOnly(['uid']) && request.resource.data.uid == request.auth.uid
+        && getAfter(/databases/$(db)/documents/people/$(request.auth.uid)).data.handle == n;
+      allow delete: if me() && resource.data.uid == request.auth.uid
+        && (!existsAfter(/databases/$(db)/documents/people/$(request.auth.uid)) || getAfter(/databases/$(db)/documents/people/$(request.auth.uid)).data.get('handle', '') != n);
+    }
+
+    // the old way of finding a friend by email. New versions only delete these
     match /emails/{h} {
       allow get: if me();
       allow create, update: if me() && request.resource.data.keys().hasOnly(['uid']) && request.resource.data.uid == request.auth.uid
